@@ -7,6 +7,7 @@ import {
   ExportOutlined,
   MenuFoldOutlined,
   MenuUnfoldOutlined,
+  SyncOutlined,
   UpOutlined,
   UserOutlined,
 } from '@ant-design/icons';
@@ -96,9 +97,15 @@ function TopHeader({ loom }) {
     >
       <div />
       <Space size={12} align="center" style={{ lineHeight: 'normal' }}>
-        <Tag color={loom?.reachable ? 'success' : 'warning'} style={{ marginInlineEnd: 0 }}>
-          {loom?.reachable ? 'Connected to SmartDocs' : 'Ready (local queue)'}
-        </Tag>
+        {loom ? (
+          <Tag color={loom.reachable ? 'success' : 'warning'} style={{ marginInlineEnd: 0 }}>
+            {loom.reachable ? 'Connected to SmartDocs' : 'Ready (local queue)'}
+          </Tag>
+        ) : (
+          <Tag icon={<SyncOutlined spin />} style={{ marginInlineEnd: 0 }}>
+            Checking SmartDocs…
+          </Tag>
+        )}
         {loom?.loom_fe_url && (
           <Button type="link" size="small" icon={<ExportOutlined />} href={loom.loom_fe_url} target="_blank">
             Open SmartDocs Archive
