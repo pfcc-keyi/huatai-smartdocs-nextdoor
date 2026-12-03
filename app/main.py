@@ -309,12 +309,12 @@ async def workday_run(req: WorkdayRun):
         doc_data = (detail.get("response") or {}).get("data") or {}
         doc_id = doc_data.get("doc_id")
         steps = [
-            {"step": 1, "code": "STABILITY_WAIT", "status": "passed", "detail": "2× size/mtime check passed on inbound SFTP drop", "ms": 380},
-            {"step": 2, "code": "MANIFEST_PARSE", "status": "warning", "detail": "UNKNOWN_無員工編號_異常檔.pdf has missing Employee ID in manifest", "ms": 92},
-            {"step": 3, "code": "LOOM_HANDLER_POST", "status": "passed", "detail": f"POST /api/handlers/hr_ingest_workday_doc (quarantine=true) → {mode_loom}", "ms": 195},
-            {"step": 4, "code": "OUTBOX_COMMITTED_POLL", "status": "passed", "detail": "Quarantined evidence blob staged safely for HR inspection", "ms": 220},
-            {"step": 5, "code": "SFTP_DELETE_BLOCKED", "status": "blocked_safe", "detail": "Guardrail 1 blocked remote SFTP deletion because quarantined_files > 0!", "ms": 40},
-            {"step": 6, "code": "QUARANTINE_ISOLATION", "status": "triggered", "detail": "Moved to .quarantine/20261203/ WITHOUT deleting SFTP source proof", "ms": 55},
+            {"step": 1, "code": "STABILITY_WAIT", "title": "Wait until the file has finished arriving", "status": "passed", "detail": "2× size/mtime check passed on inbound SFTP drop", "ms": 380},
+            {"step": 2, "code": "MANIFEST_PARSE", "title": "Read the batch list and keep the Chinese file name", "status": "warning", "detail": "UNKNOWN_無員工編號_異常檔.pdf has missing Employee ID in manifest", "ms": 92},
+            {"step": 3, "code": "LOOM_HANDLER_POST", "title": "File the document under the employee in SmartDocs", "status": "passed", "detail": f"POST /api/handlers/hr_ingest_workday_doc (quarantine=true) → {mode_loom}", "ms": 195},
+            {"step": 4, "code": "OUTBOX_COMMITTED_POLL", "title": "Confirm the file is safely stored and verified", "status": "passed", "detail": "Quarantined evidence blob staged safely for HR inspection", "ms": 220},
+            {"step": 5, "code": "SFTP_DELETE_BLOCKED", "title": "Remove the copy from the Workday SFTP folder", "status": "blocked_safe", "detail": "Guardrail 1 blocked remote SFTP deletion because quarantined_files > 0!", "ms": 40},
+            {"step": 6, "code": "QUARANTINE_ISOLATION", "title": "Set aside any file with a problem (keep on SFTP)", "status": "triggered", "detail": "Moved to .quarantine/20261203/ WITHOUT deleting SFTP source proof", "ms": 55},
         ]
         audit("workday_quarantine", batch)
         return {
@@ -376,12 +376,12 @@ async def workday_run(req: WorkdayRun):
     )
 
     steps = [
-        {"step": 1, "code": "STABILITY_WAIT", "status": "passed", "detail": f"2× size/mtime check passed ({len(fbytes):,} bytes stable)", "ms": 412},
-        {"step": 2, "code": "MANIFEST_PARSE", "status": "passed", "detail": f"UTF-8 preserved: {fname} → ASCII key {objkey}", "ms": 96},
-        {"step": 3, "code": "LOOM_HANDLER_POST", "status": "passed", "detail": f"POST /api/handlers/hr_ingest_workday_doc · real PDF uploaded · {mode_loom}", "ms": 214},
-        {"step": 4, "code": "OUTBOX_COMMITTED_POLL", "status": "passed", "detail": f"GET /api/fs/hr_fs/documents/status → status==committed & SHA-256 {fsha[:12]}… matched!", "ms": 520},
-        {"step": 5, "code": "SFTP_SAFE_DELETE", "status": "passed", "detail": f"Unlinked from SFTP ONLY after Step 4; recorded via hr_confirm_sftp_delete ({del_mode})", "ms": 84},
-        {"step": 6, "code": "QUARANTINE_ISOLATION", "status": "armed", "detail": "0 corrupt files in batch; .quarantine/20261203/ armed", "ms": 38},
+        {"step": 1, "code": "STABILITY_WAIT", "title": "Wait until the file has finished arriving", "status": "passed", "detail": f"2× size/mtime check passed ({len(fbytes):,} bytes stable)", "ms": 412},
+        {"step": 2, "code": "MANIFEST_PARSE", "title": "Read the batch list and keep the Chinese file name", "status": "passed", "detail": f"UTF-8 preserved: {fname} → ASCII key {objkey}", "ms": 96},
+        {"step": 3, "code": "LOOM_HANDLER_POST", "title": "File the document under the employee in SmartDocs", "status": "passed", "detail": f"POST /api/handlers/hr_ingest_workday_doc · real PDF uploaded · {mode_loom}", "ms": 214},
+        {"step": 4, "code": "OUTBOX_COMMITTED_POLL", "title": "Confirm the file is safely stored and verified", "status": "passed", "detail": f"GET /api/fs/hr_fs/documents/status → status==committed & SHA-256 {fsha[:12]}… matched!", "ms": 520},
+        {"step": 5, "code": "SFTP_SAFE_DELETE", "title": "Remove the copy from the Workday SFTP folder", "status": "passed", "detail": f"Unlinked from SFTP ONLY after Step 4; recorded via hr_confirm_sftp_delete ({del_mode})", "ms": 84},
+        {"step": 6, "code": "QUARANTINE_ISOLATION", "title": "Set aside any file with a problem (keep on SFTP)", "status": "armed", "detail": "0 corrupt files in batch; .quarantine/20261203/ armed", "ms": 38},
     ]
     STATE["sftp_deleted"].append({"batch": batch, "file": fname, "after": "committed+sha256_match"})
     audit("workday_run", batch)
@@ -529,6 +529,7 @@ async def confirm_split(req: ConfirmSplit):
         "booklet_id": target_booklet,
         "employee": req.employee,
         "docs_committed": len(payload["splits"]),
+        "summary_message": f"Created {len(payload['splits'])} official HR documents for {req.employee} in SmartDocs.",
         "gate": "confirm_gate — nothing was an official HR record before this click",
         "mode": mode,
         "detail": detail,
