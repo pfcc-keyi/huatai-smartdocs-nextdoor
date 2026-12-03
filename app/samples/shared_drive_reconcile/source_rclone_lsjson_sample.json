@@ -1,0 +1,104 @@
+[
+  {
+    "Path": "OPS/HTHK-0089_張偉明/歷史人事卡_1998_張偉明.tiff",
+    "Name": "歷史人事卡_1998_張偉明.tiff",
+    "Size": 192808,
+    "MimeType": "image/tiff",
+    "ModTime": "2025-11-18T16:27:13+08:00",
+    "IsDir": false,
+    "Hashes": {
+      "sha256": "7cad87a06e7eb9ca4e5e6ccfeb7c0811f42ded5930f62dc257e8447b182fcbd8"
+    },
+    "DerivedMetadata": {
+      "dept_code": "OPS",
+      "employee_id": "HTHK-0089",
+      "doc_type": "Historical_Personnel_Card",
+      "classification_status": "AUTO_MAPPED"
+    }
+  },
+  {
+    "Path": "IBD/HTHK-1001_陳大文/Contracts/陳大文_僱傭合約_2026.pdf",
+    "Name": "陳大文_僱傭合約_2026.pdf",
+    "Size": 189343,
+    "MimeType": "application/pdf",
+    "ModTime": "2026-01-10T11:20:05+08:00",
+    "IsDir": false,
+    "Hashes": {
+      "sha256": "ee3d3adbcb733633a345df780f5a083489e86b4e57825bcc5580d2a5afb17c25"
+    },
+    "DerivedMetadata": {
+      "dept_code": "IBD",
+      "employee_id": "HTHK-1001",
+      "doc_type": "Employment_Contract",
+      "classification_status": "AUTO_MAPPED"
+    }
+  },
+  {
+    "Path": "Equities/HTHK-1002_LamMeiLing/SFC_Licensing/林美玲_SFC持牌代表紀錄_RO_Type1_4.pdf",
+    "Name": "林美玲_SFC持牌代表紀錄_RO_Type1_4.pdf",
+    "Size": 142644,
+    "MimeType": "application/pdf",
+    "ModTime": "2026-06-15T14:08:41+08:00",
+    "IsDir": false,
+    "Hashes": {
+      "sha256": "b2a58c76bc1979b83cd966bd31b484edf0bf6b4378309c749b6a2140d0f39895"
+    },
+    "DerivedMetadata": {
+      "dept_code": "EQ",
+      "employee_id": "HTHK-1002",
+      "doc_type": "SFC_Licensed_Rep_Record",
+      "classification_status": "AUTO_MAPPED"
+    }
+  },
+  {
+    "Path": "FICC/2026_Tax_IR56B/HTHK-1003_張志強_稅務局IR56B薪酬申報表_2026.pdf",
+    "Name": "張志強_稅務局IR56B薪酬申報表_2026.pdf",
+    "Size": 111090,
+    "MimeType": "application/pdf",
+    "ModTime": "2026-04-28T17:45:12+08:00",
+    "IsDir": false,
+    "Hashes": {
+      "sha256": "4af5e58bbcfa298ec6e7a6ef45f8f28f3b9abb88452fec6649008b9c53f57bae"
+    },
+    "DerivedMetadata": {
+      "dept_code": "FICC",
+      "employee_id": "HTHK-1003",
+      "doc_type": "IRD_IR56B_Tax_Return",
+      "classification_status": "AUTO_MAPPED"
+    }
+  },
+  {
+    "Path": "Compliance/Vetting/HTHK-1004/王曉東_入職背景審查報告.docx",
+    "Name": "王曉東_入職背景審查報告.docx",
+    "Size": 4427,
+    "MimeType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "ModTime": "2026-11-26T18:02:30+08:00",
+    "IsDir": false,
+    "Hashes": {
+      "sha256": "3b6e2fa46da7cabd790abec2e61b8579bf1fbd0cae3627fe3d1380dc2376042e"
+    },
+    "DerivedMetadata": {
+      "dept_code": "COMP",
+      "employee_id": "HTHK-1004",
+      "doc_type": "Background_Check_Report",
+      "classification_status": "AUTO_MAPPED"
+    }
+  },
+  {
+    "Path": "zz_Old_HR_Misc_2014/Scan_Batch_09_Unlabeled/scan00492.pdf",
+    "Name": "scan00492.pdf",
+    "Size": 618420,
+    "MimeType": "application/pdf",
+    "ModTime": "2019-03-11T09:12:00+08:00",
+    "IsDir": false,
+    "Hashes": {
+      "sha256": "c97233088ac03cf3d8410c68b2374b9500788168818d4db955905bc7be19b7fb"
+    },
+    "DerivedMetadata": {
+      "dept_code": null,
+      "employee_id": null,
+      "doc_type": null,
+      "classification_status": "QUEUED_TO_NEXTDOOR_HR_CONFIRMATION"
+    }
+  }
+]

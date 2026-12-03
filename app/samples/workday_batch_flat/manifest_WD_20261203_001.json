@@ -1,0 +1,58 @@
+{
+  "batch_id": "WD_20261203_001",
+  "source_system": "Workday HCM (Huatai HK Tenant)",
+  "delivery_mode": "Option A — Single SFTP Inbound Folder (Flat)",
+  "exported_at": "2026-12-03T09:00:00+08:00",
+  "cleanup_policy": "Delete from SFTP ONLY after Loom BE /api/fs/hr_fs/documents/status == committed AND sha256 match",
+  "document_count": 4,
+  "documents": [
+    {
+      "batch_id": "WD_20261203_001",
+      "employee_id": "HTHK-1001",
+      "employee_name_zh": "陳大文",
+      "employee_name_en": "CHAN Tai Man",
+      "dept_code": "IBD",
+      "doc_type": "Employment_Contract",
+      "original_filename": "陳大文_僱傭合約_2026.pdf",
+      "sha256": "ee3d3adbcb733633a345df780f5a083489e86b4e57825bcc5580d2a5afb17c25",
+      "size_bytes": 189343,
+      "retention_policy": "HK_EO_IRO_7Y"
+    },
+    {
+      "batch_id": "WD_20261203_001",
+      "employee_id": "HTHK-1002",
+      "employee_name_zh": "林美玲",
+      "employee_name_en": "LAM Mei Ling",
+      "dept_code": "EQ",
+      "doc_type": "SFC_Licensed_Rep_Record",
+      "original_filename": "林美玲_SFC持牌代表紀錄_RO_Type1_4.pdf",
+      "sha256": "b2a58c76bc1979b83cd966bd31b484edf0bf6b4378309c749b6a2140d0f39895",
+      "size_bytes": 142644,
+      "retention_policy": "SFC_19EC59_ONPREM"
+    },
+    {
+      "batch_id": "WD_20261203_001",
+      "employee_id": "HTHK-1003",
+      "employee_name_zh": "張志強",
+      "employee_name_en": "CHEUNG Chi Keung",
+      "dept_code": "FICC",
+      "doc_type": "IRD_IR56B_Tax_Return",
+      "original_filename": "張志強_稅務局IR56B薪酬申報表_2026.pdf",
+      "sha256": "4af5e58bbcfa298ec6e7a6ef45f8f28f3b9abb88452fec6649008b9c53f57bae",
+      "size_bytes": 111090,
+      "retention_policy": "HK_IRD_S51C_MIN_7Y"
+    },
+    {
+      "batch_id": "WD_20261203_001",
+      "employee_id": "HTHK-1004",
+      "employee_name_zh": "王曉東",
+      "employee_name_en": "WONG Hiu Tung",
+      "dept_code": "COMP",
+      "doc_type": "Background_Check_Report",
+      "original_filename": "王曉東_入職背景審查報告.docx",
+      "sha256": "3b6e2fa46da7cabd790abec2e61b8579bf1fbd0cae3627fe3d1380dc2376042e",
+      "size_bytes": 4427,
+      "retention_policy": "PDPO_P2_MAX_7Y_POST_EXIT"
+    }
+  ]
+}

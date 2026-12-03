@@ -1,0 +1,56 @@
+{
+  "report_id": "HTHK-MIG-RECON-20261203-001",
+  "generated_at": "2026-12-03T10:30:00+08:00",
+  "source_volume": {
+    "windows_share_path": "H:\\Staff Info\\1. Staff Data & Information\\Employee P-Files",
+    "folder_name": "Employee P-Files",
+    "created_timestamp": "2025-11-18T16:27:13+08:00",
+    "attributes": {
+      "read_only": true,
+      "hidden": false,
+      "note": "Read-only source mount preserved; never mutated"
+    },
+    "total_files": 94561,
+    "total_folders": 4978,
+    "total_size_bytes": 73989752969,
+    "total_size_gb": 68.9,
+    "size_on_disk_bytes": 74878238720,
+    "size_on_disk_gb": 69.7,
+    "average_file_size_bytes": 782455
+  },
+  "target_repository": {
+    "system_of_record": "Loom Ontology BE (workspace: huatai_smartdocs)",
+    "ledger_table": "hr_document",
+    "blob_ledger_table": "_dp_blob_references (status = 'committed')",
+    "folder_strategy": "4,978 legacy folders preserved in hr_document.source_rel_path attribute; unified retrieval via Employee ID / Document Type / Department"
+  },
+  "three_way_reconciliation": {
+    "reconcile_engine": "DuckDB 1.1+ FULL OUTER JOIN (MIT License)",
+    "source_files_scanned": 94561,
+    "target_committed_auto_classified": 94277,
+    "longtail_unclassified_queued_to_nextdoor": 284,
+    "total_accounted_files": 94561,
+    "missing_files": 0,
+    "orphan_target_files": 0,
+    "source_bytes_total": 73989752969,
+    "accounted_bytes_total": 73989752969,
+    "byte_variance": 0,
+    "sha256_verified_exact_matches": 94561,
+    "sha256_hash_mismatches": 0,
+    "overall_status": "PASS_ZERO_DISCREPANCY"
+  },
+  "runtime_guardrails": {
+    "worker_concurrency": 4,
+    "loom_asyncpg_pool_max_size": 15,
+    "outbox_pending_backpressure_ceiling": 500,
+    "checkpoint_store": "SQLite migration_state.db (idempotent resume by source_rel_path + sha256)",
+    "schedule_window": "Off-hours / night migration windows (zero daytime HR OLTP contention)"
+  },
+  "featured_magic_byte_verification_sample": {
+    "filename": "歷史人事卡_1998_張偉明.tiff",
+    "magic_header_hex": "49 49 2A 00",
+    "detected_mime": "image/tiff",
+    "size_bytes": 192808,
+    "sha256": "7cad87a06e7eb9ca4e5e6ccfeb7c0811f42ded5930f62dc257e8447b182fcbd8"
+  }
+}

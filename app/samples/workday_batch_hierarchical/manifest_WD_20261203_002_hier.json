@@ -1,0 +1,23 @@
+{
+  "batch_id": "WD_20261203_002_HIER",
+  "source_system": "Workday HCM (Huatai HK Tenant)",
+  "delivery_mode": "Option B — Hierarchical SFTP Folder ({dept_code}/{employee_id}/{doc_type}/)",
+  "exported_at": "2026-12-03T09:15:00+08:00",
+  "engineering_note": "Identical ingest collector as Option A with recursive=true enabled; quotation delta is configuration/mapping scope only.",
+  "document_count": 1,
+  "documents": [
+    {
+      "batch_id": "WD_20261203_002_HIER",
+      "employee_id": "HTHK-1001",
+      "employee_name_zh": "陳大文",
+      "employee_name_en": "CHAN Tai Man",
+      "dept_code": "IBD",
+      "doc_type": "Employment_Contract",
+      "relative_path": "IBD/HTHK-1001/Employment_Contract/陳大文_補充協議_2026.pdf",
+      "original_filename": "陳大文_補充協議_2026.pdf",
+      "version_action": "SUPERSEDE_PREVIOUS_ACTIVE",
+      "sha256": "ae739971fc5271511825c1fbf5ec86dae80f592c6168549107487631db356055",
+      "size_bytes": 107317
+    }
+  ]
+}
