@@ -11,15 +11,18 @@ import hashlib
 import json
 import os
 import sqlite3
+import threading
 import time
 import urllib.parse
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
+import io
+
 import httpx
-from fastapi import FastAPI, Query, Request
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -661,6 +664,40 @@ async def h_ingest(req: Request):
 @app.post("/api/handlers/hr_confirm_sftp_delete")
 async def h_del(req: Request):
     return {"ok": True, "handler": "hr_confirm_sftp_delete"}
+
+
+BOOKLET_PDF = SAMPLES_DIR / "pfile_scans" / "PFILE_BOOKLET_HTHK-1001_ChanTaiMan_44img.pdf"
+_THUMBS: dict[int, bytes] = {}
+# PDFium is not thread-safe, and sync endpoints run on a thread pool.
+_THUMBS_LOCK = threading.Lock()
+
+
+def _render_booklet_thumbnails() -> None:
+    import pypdfium2 as pdfium
+
+    pdf = pdfium.PdfDocument(str(BOOKLET_PDF))
+    try:
+        for i in range(len(pdf)):
+            buf = io.BytesIO()
+            pdf[i].render(scale=0.32).to_pil().save(buf, format="PNG", optimize=True)
+            _THUMBS[i + 1] = buf.getvalue()
+    finally:
+        pdf.close()
+
+
+@app.get("/api/pfile/page/{page_no}.png")
+def pfile_page_thumbnail(page_no: int):
+    if not BOOKLET_PDF.exists():
+        raise HTTPException(status_code=404, detail="sample booklet not bundled")
+    with _THUMBS_LOCK:
+        if not _THUMBS:
+            try:
+                _render_booklet_thumbnails()
+            except ImportError:
+                raise HTTPException(status_code=503, detail="page renderer not installed")
+    if page_no not in _THUMBS:
+        raise HTTPException(status_code=404, detail="page out of range")
+    return Response(_THUMBS[page_no], media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
 
 
 if SAMPLES_DIR.exists():

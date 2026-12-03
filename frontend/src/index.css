@@ -1,1 +1,14 @@
-@import "tailwindcss";
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+}
+
+.nd-snippet b {
+  background: #fff1b8;
+  color: #1f1f1f;
+  font-weight: 600;
+  padding: 0 2px;
+  border-radius: 2px;
+}
