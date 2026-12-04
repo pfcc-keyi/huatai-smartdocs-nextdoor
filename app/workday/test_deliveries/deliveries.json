@@ -1,0 +1,157 @@
+{
+  "about": "What the simulated Workday side drops into SFTP, in order. Each file carries the outcome SmartDocs must produce. 'source' is relative to app/. A batch-file delivery writes the CSV Workday would send; a folder delivery writes {department}/{employee}/{document type}/{file}.",
+  "deliveries": [
+    {
+      "id": "WD_20261201_1800",
+      "received_at": "2026-12-01T18:00:00+08:00",
+      "layout": "batch_file",
+      "files": [
+        {
+          "case": "TC-01 Batch file gives employee and document type; file is filed automatically",
+          "file": "陳大文_僱傭合約_2026.pdf",
+          "employee_id": "HTHK-1001",
+          "doc_type": "Employment_Contract",
+          "source": "samples/workday_batch_flat/陳大文_僱傭合約_2026.pdf",
+          "expect": {"outcome": "filed", "sftp_action": "removed"}
+        },
+        {
+          "case": "TC-02 Chinese file name is kept exactly as Workday sent it",
+          "file": "林美玲_SFC持牌代表紀錄_RO_Type1_4.pdf",
+          "employee_id": "HTHK-1002",
+          "doc_type": "SFC_Licensed_Rep_Record",
+          "source": "samples/workday_batch_flat/林美玲_SFC持牌代表紀錄_RO_Type1_4.pdf",
+          "expect": {"outcome": "filed", "sftp_action": "removed"}
+        },
+        {
+          "case": "TC-01 Batch file gives employee and document type; file is filed automatically",
+          "file": "張志強_稅務局IR56B薪酬申報表_2026.pdf",
+          "employee_id": "HTHK-1003",
+          "doc_type": "IRD_IR56B_Tax_Return",
+          "source": "samples/workday_batch_flat/張志強_稅務局IR56B薪酬申報表_2026.pdf",
+          "expect": {"outcome": "filed", "sftp_action": "removed"}
+        },
+        {
+          "case": "TC-03 Word document is accepted and its text is searchable",
+          "file": "王曉東_入職背景審查報告.docx",
+          "employee_id": "HTHK-1004",
+          "doc_type": "Background_Check_Report",
+          "source": "samples/workday_batch_flat/王曉東_入職背景審查報告.docx",
+          "expect": {"outcome": "filed", "sftp_action": "removed"}
+        }
+      ]
+    },
+    {
+      "id": "WD_20261202_1800",
+      "received_at": "2026-12-02T18:00:00+08:00",
+      "layout": "folders",
+      "files": [
+        {
+          "case": "TC-04 No batch file: employee and document type come from the folder names",
+          "file": "IBD/HTHK-1001/Employment_Contract/陳大文_補充協議_2026.pdf",
+          "source": "samples/workday_batch_hierarchical/IBD/HTHK-1001/Employment_Contract/陳大文_補充協議_2026.pdf",
+          "expect": {"outcome": "filed", "sftp_action": "removed"}
+        },
+        {
+          "case": "TC-04 No batch file: employee and document type come from the folder names",
+          "file": "HR/HTHK-1108/Performance_Appraisal/張詠欣_2025年度績效評核.pdf",
+          "source": "workday/test_deliveries/files/張詠欣_2025年度績效評核.pdf",
+          "expect": {"outcome": "filed", "sftp_action": "removed"}
+        }
+      ]
+    },
+    {
+      "id": "WD_20261203_1800",
+      "received_at": "2026-12-03T18:00:00+08:00",
+      "layout": "batch_file",
+      "files": [
+        {
+          "case": "TC-01 Batch file gives employee and document type; file is filed automatically",
+          "file": "吳志偉_錄用通知書_2026.pdf",
+          "employee_id": "HTHK-1202",
+          "doc_type": "Offer_Letter",
+          "source": "workday/test_deliveries/files/吳志偉_錄用通知書_2026.pdf",
+          "expect": {"outcome": "filed", "sftp_action": "removed"}
+        },
+        {
+          "case": "TC-05 Employee ID missing in the batch file: stored and sent to the Review Queue",
+          "file": "UNKNOWN_無員工編號_異常檔.pdf",
+          "employee_id": "",
+          "doc_type": "Onboarding_Package",
+          "source": "workday/test_deliveries/files/UNKNOWN_無員工編號_異常檔.pdf",
+          "expect": {"outcome": "needs_review", "sftp_action": "removed", "reason_contains": "No employee ID"}
+        },
+        {
+          "case": "TC-06 Employee ID not found in SmartDocs (typo HTHK-1404 for HTHK-1044): sent to the Review Queue",
+          "file": "李嘉豪_香港身份證副本.pdf",
+          "employee_id": "HTHK-1404",
+          "doc_type": "HKID_Copy",
+          "source": "workday/test_deliveries/files/李嘉豪_香港身份證副本.pdf",
+          "expect": {"outcome": "needs_review", "sftp_action": "removed", "reason_contains": "HTHK-1404"}
+        }
+      ]
+    },
+    {
+      "id": "WD_20261204_0900",
+      "received_at": "2026-12-04T09:00:00+08:00",
+      "layout": "batch_file",
+      "files": [
+        {
+          "case": "TC-07 Document type not recognised: filed under the employee but sent to the Review Queue",
+          "file": "何文傑_工作簽證申請_2026.pdf",
+          "employee_id": "HTHK-1501",
+          "doc_type": "Visa_Application",
+          "source": "workday/test_deliveries/files/何文傑_工作簽證申請_2026.pdf",
+          "expect": {"outcome": "needs_review", "sftp_action": "removed", "reason_contains": "Visa_Application"}
+        },
+        {
+          "case": "TC-08 Same file sent again: recognised as already received, not stored twice",
+          "file": "陳大文_僱傭合約_2026.pdf",
+          "employee_id": "HTHK-1001",
+          "doc_type": "Employment_Contract",
+          "source": "samples/workday_batch_flat/陳大文_僱傭合約_2026.pdf",
+          "expect": {"outcome": "duplicate", "sftp_action": "removed"}
+        },
+        {
+          "case": "TC-09 File damaged in transfer (fingerprint differs from the batch file): not accepted, left on SFTP for Workday to resend",
+          "file": "麥志強_薪酬調整通知_2026.pdf",
+          "employee_id": "HTHK-0707",
+          "doc_type": "Compensation_Letter",
+          "source": "workday/test_deliveries/files/麥志強_薪酬調整通知_2026.pdf",
+          "damage": "truncate",
+          "expect": {"outcome": "rejected", "sftp_action": "kept"}
+        },
+        {
+          "case": "TC-10 Listed in the batch file but never delivered: reported as not delivered",
+          "file": "曾佩珊_花紅通知函_2026.pdf",
+          "employee_id": "HTHK-0902",
+          "doc_type": "Compensation_Letter",
+          "source": "workday/test_deliveries/files/曾佩珊_花紅通知函_2026.pdf",
+          "deliver": false,
+          "expect": {"outcome": "missing", "sftp_action": "not_delivered"}
+        }
+      ]
+    },
+    {
+      "id": "WD_20261204_1200",
+      "received_at": "2026-12-04T12:00:00+08:00",
+      "layout": "batch_file",
+      "files": [
+        {
+          "case": "TC-01 Batch file gives employee and document type; file is filed automatically",
+          "file": "林凱恩_IR56B薪酬申報表_2026.pdf",
+          "employee_id": "HTHK-1315",
+          "doc_type": "IRD_IR56B_Tax_Return",
+          "source": "workday/test_deliveries/files/林凱恩_IR56B薪酬申報表_2026.pdf",
+          "expect": {"outcome": "filed", "sftp_action": "removed"}
+        },
+        {
+          "case": "TC-11 File delivered without a batch-file entry: stored and sent to the Review Queue",
+          "file": "scan_0412.pdf",
+          "in_batch_file": false,
+          "source": "workday/test_deliveries/files/scan_0412.pdf",
+          "expect": {"outcome": "needs_review", "sftp_action": "removed", "reason_contains": "not listed"}
+        }
+      ]
+    }
+  ]
+}

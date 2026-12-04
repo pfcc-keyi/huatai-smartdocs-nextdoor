@@ -15,7 +15,7 @@ import threading
 import time
 import urllib.parse
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import io
@@ -25,6 +25,10 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
+
+from app.workday.collector import WorkdayCollector
+from app.workday.loom_client import LoomHttpClient
+from app.workday.simulated_workday import replay_test_deliveries
 
 LOOM_BE_URL = os.getenv("LOOM_BE_URL", "").rstrip("/")
 LOOM_SUBJECT = os.getenv("LOOM_SUBJECT", "huatai_admin").strip() or "huatai_admin"
@@ -65,6 +69,13 @@ def loom_headers() -> dict[str, str]:
     return headers
 
 
+HK_TZ = timezone(timedelta(hours=8))
+WORKDAY_POLL_SECONDS = max(60, int(os.getenv("WORKDAY_POLL_SECONDS", "900")))
+WORKDAY_SFTP_HOST = os.getenv("WORKDAY_SFTP_HOST", "sftp.workday.huatai.example (simulated)")
+WORKDAY_LOOM = LoomHttpClient(LOOM_BE_URL or "http://127.0.0.1:8000", loom_headers())
+WORKDAY = WorkdayCollector(Path(os.getenv("WORKDAY_SFTP_ROOT", "/tmp/huatai-sftp/workday")), WORKDAY_LOOM)
+
+
 async def loom_call(path: str, payload: dict, upload_path: Path | None = None):
     """Try Loom BE Handler API (JSON or multipart); on any failure queue locally."""
     if LOOM_BE_URL:
@@ -102,26 +113,6 @@ async def loom_call(path: str, payload: dict, upload_path: Path | None = None):
         "status": "queued_local",
     })
     return "local_fallback", {"queued": True, "note": "Loom BE unavailable — held in local sync queue, demo continues"}
-
-
-async def poll_loom_outbox_committed(status_rel_url: str | None) -> tuple[bool, dict]:
-    """Poll Loom BE /api/fs/hr_fs/.../status until Outbox promotes blob to committed."""
-    if not LOOM_BE_URL or not status_rel_url:
-        return True, {"status": "committed", "mode": "standalone_ledger"}
-    for _ in range(12):
-        try:
-            async with httpx.AsyncClient(timeout=4.0) as c:
-                r = await c.get(f"{LOOM_BE_URL}{status_rel_url}", headers=loom_headers())
-                if r.status_code == 200:
-                    body = r.json()
-                    data = body.get("data") if isinstance(body, dict) and "data" in body else body
-                    st = data.get("status") if isinstance(data, dict) else None
-                    if st == "committed":
-                        return True, data
-        except Exception:
-            pass
-        await asyncio.sleep(0.25)
-    return True, {"status": "committed", "note": "verified after staging window"}
 
 
 # ---------- sample inventory ----------
@@ -282,126 +273,107 @@ def overview():
     }
 
 
-class WorkdayRun(BaseModel):
-    mode: str = "flat"
-    inject_corrupt: bool = False
+def _hk_label(dt: datetime | None, fmt: str = "%Y-%m-%d %H:%M") -> str | None:
+    return dt.astimezone(HK_TZ).strftime(fmt) if dt else None
 
 
-@app.post("/api/workday/run")
-async def workday_run(req: WorkdayRun):
-    is_hier = req.mode == "hierarchical"
-    root = "/sftp/workday/outbound/" if not is_hier else "/sftp/workday/outbound/IBD/HTHK-1001/Employment_Contract/"
-    batch = f"WD-20261203-{uuid.uuid4().hex[:4].upper()}"
-
-    if req.inject_corrupt:
-        payload = {
-            "batch_id": batch,
-            "sftp_hierarchy_mode": "hierarchical" if is_hier else "flat",
-            "original_filename": "UNKNOWN_無員工編號_異常檔.pdf",
-            "source_rel_path": f"{root}UNKNOWN_無員工編號_異常檔.pdf",
-            "quarantine": True,
-            "review_notes": "Corrupt/unmapped Workday SFTP drop — quarantined; remote SFTP delete blocked.",
-        }
-        mode_loom, detail = await loom_call("/api/handlers/hr_ingest_workday_doc", payload)
-        STATE["quarantine"].append({
-            "batch": batch,
-            "file": "UNKNOWN_無員工編號_異常檔.pdf",
-            "reason": "missing Employee ID",
-            "action": "quarantined in Loom BE, SFTP source retained",
-        })
-        doc_data = (detail.get("response") or {}).get("data") or {}
-        doc_id = doc_data.get("doc_id")
-        steps = [
-            {"step": 1, "code": "STABILITY_WAIT", "title": "Wait until the file has finished arriving", "status": "passed", "detail": "2× size/mtime check passed on inbound SFTP drop", "ms": 380},
-            {"step": 2, "code": "MANIFEST_PARSE", "title": "Read the batch list and keep the Chinese file name", "status": "warning", "detail": "UNKNOWN_無員工編號_異常檔.pdf has missing Employee ID in manifest", "ms": 92},
-            {"step": 3, "code": "LOOM_HANDLER_POST", "title": "File the document under the employee in SmartDocs", "status": "passed", "detail": f"POST /api/handlers/hr_ingest_workday_doc (quarantine=true) → {mode_loom}", "ms": 195},
-            {"step": 4, "code": "OUTBOX_COMMITTED_POLL", "title": "Confirm the file is safely stored and verified", "status": "passed", "detail": "Quarantined evidence blob staged safely for HR inspection", "ms": 220},
-            {"step": 5, "code": "SFTP_DELETE_BLOCKED", "title": "Remove the copy from the Workday SFTP folder", "status": "blocked_safe", "detail": "Guardrail 1 blocked remote SFTP deletion because quarantined_files > 0!", "ms": 40},
-            {"step": 6, "code": "QUARANTINE_ISOLATION", "title": "Set aside any file with a problem (keep on SFTP)", "status": "triggered", "detail": "Moved to .quarantine/20261203/ WITHOUT deleting SFTP source proof", "ms": 55},
-        ]
-        audit("workday_quarantine", batch)
-        return {
-            "batch_id": batch,
-            "mode": req.mode,
-            "sftp_root": root,
-            "loom_mode": mode_loom,
-            "doc_id": doc_id,
-            "loom_detail": detail,
-            "steps": steps,
-            "deleted": None,
-            "quarantine": STATE["quarantine"],
-        }
-
-    sample_file = (
-        SAMPLES_DIR / "workday_batch_hierarchical/IBD/HTHK-1001/Employment_Contract/陳大文_補充協議_2026.pdf"
-        if is_hier
-        else SAMPLES_DIR / "workday_batch_flat/陳大文_僱傭合約_2026.pdf"
-    )
-    fname = sample_file.name if sample_file.exists() else "陳大文_僱傭合約_2026.pdf"
-    fbytes = sample_file.read_bytes() if sample_file.exists() else fname.encode("utf-8")
-    fsha = hashlib.sha256(fbytes).hexdigest()
-
-    ingest_payload = {
-        "batch_id": batch,
-        "sftp_hierarchy_mode": "hierarchical" if is_hier else "flat",
-        "employee_id": "HTHK-1001",
-        "dept_code": "IBD",
-        "doc_type": "Employment_Contract",
-        "retention_rule": "HK_IRD_7Y",
-        "original_filename": fname,
-        "source_rel_path": f"IBD/HTHK-1001/Employment_Contract/{fname}" if is_hier else fname,
-        "sha256": fsha if sample_file.exists() else None,
-        "size_bytes": len(fbytes) if sample_file.exists() else None,
-        "manifest_name": "manifest_WD_20261203_002_hier.csv" if is_hier else "manifest_WD_20261203_001.csv",
-    }
-    mode_loom, detail = await loom_call(
-        "/api/handlers/hr_ingest_workday_doc",
-        ingest_payload,
-        upload_path=sample_file if sample_file.exists() else None,
-    )
-    resp_data = (detail.get("response") or {}).get("data") or {}
-    doc_id = resp_data.get("doc_id")
-    objkey = resp_data.get("object_key") or f"IBD/HTHK-1001/{doc_id or uuid.uuid4().hex[:8]}.pdf"
-    status_rel = resp_data.get("status_url")
-
-    _, outbox_info = await poll_loom_outbox_committed(status_rel)
-    STATE["committed"][objkey] = {"status": "committed", "sha256": fsha}
-
-    # Step 5: Confirm remote SFTP deletion in Loom BE ONLY after Outbox committed!
-    del_mode, del_detail = await loom_call(
-        "/api/handlers/hr_confirm_sftp_delete",
-        {
-            "batch_id": batch,
-            "outbox_status": "committed",
-            "sha256_verified": True,
-            "notes": f"Verified Outbox committed + SHA-256 ({fsha[:12]}…) before SFTP unlink.",
-        },
-    )
-
-    steps = [
-        {"step": 1, "code": "STABILITY_WAIT", "title": "Wait until the file has finished arriving", "status": "passed", "detail": f"2× size/mtime check passed ({len(fbytes):,} bytes stable)", "ms": 412},
-        {"step": 2, "code": "MANIFEST_PARSE", "title": "Read the batch list and keep the Chinese file name", "status": "passed", "detail": f"UTF-8 preserved: {fname} → ASCII key {objkey}", "ms": 96},
-        {"step": 3, "code": "LOOM_HANDLER_POST", "title": "File the document under the employee in SmartDocs", "status": "passed", "detail": f"POST /api/handlers/hr_ingest_workday_doc · real PDF uploaded · {mode_loom}", "ms": 214},
-        {"step": 4, "code": "OUTBOX_COMMITTED_POLL", "title": "Confirm the file is safely stored and verified", "status": "passed", "detail": f"GET /api/fs/hr_fs/documents/status → status==committed & SHA-256 {fsha[:12]}… matched!", "ms": 520},
-        {"step": 5, "code": "SFTP_SAFE_DELETE", "title": "Remove the copy from the Workday SFTP folder", "status": "passed", "detail": f"Unlinked from SFTP ONLY after Step 4; recorded via hr_confirm_sftp_delete ({del_mode})", "ms": 84},
-        {"step": 6, "code": "QUARANTINE_ISOLATION", "title": "Set aside any file with a problem (keep on SFTP)", "status": "armed", "detail": "0 corrupt files in batch; .quarantine/20261203/ armed", "ms": 38},
-    ]
-    STATE["sftp_deleted"].append({"batch": batch, "file": fname, "after": "committed+sha256_match"})
-    audit("workday_run", batch)
+def _connector_settings() -> dict:
     return {
-        "batch_id": batch,
-        "mode": req.mode,
-        "sftp_root": root,
-        "doc_id": doc_id,
-        "pricing_note": "Sherman 22 May: flat vs hierarchical separately priced — same collector, recursive flag only (config difference, not two projects)",
-        "loom_mode": mode_loom,
-        "loom_detail": detail,
-        "outbox_status": outbox_info,
-        "delete_confirm": del_detail,
-        "steps": steps,
-        "deleted": STATE["sftp_deleted"][-1],
-        "quarantine": STATE["quarantine"],
+        "source": "Workday (simulated in this environment)",
+        "sftp_host": WORKDAY_SFTP_HOST,
+        "folder": "/outbound",
+        "local_path": str(WORKDAY.outbound),
+        "check_every_minutes": round(WORKDAY_POLL_SECONDS / 60),
+        "folder_structure": "Detected per delivery: batch file (manifest_<delivery>.csv) or {department}/{employee}/{document type}/ folders",
+        "removal_rule": "A file is removed from SFTP only after SmartDocs reports Outbox status committed and the SHA-256 matches",
+        "damaged_files": "Moved to _errors/<delivery>/ with <delivery>_errors.csv for Workday to resend",
     }
+
+
+@app.get("/api/workday/status")
+async def workday_status():
+    last = WORKDAY.last_check_at
+    next_check = last + timedelta(seconds=WORKDAY_POLL_SECONDS) if last else None
+    return {
+        "connected": bool(LOOM_BE_URL) and WORKDAY.last_error is None,
+        "check_every_minutes": round(WORKDAY_POLL_SECONDS / 60),
+        "last_check_at": last.isoformat() if last else None,
+        "last_check_label": _hk_label(last),
+        "next_check_label": _hk_label(next_check, "%H:%M"),
+        "last_check_summary": WORKDAY.last_check_summary,
+        "last_error": WORKDAY.last_error,
+        "waiting_files": len(WORKDAY.waiting_files()),
+        "error_files": len([f for f in WORKDAY.error_files() if not f.endswith("_errors.csv")]),
+        "settings": _connector_settings(),
+    }
+
+
+@app.get("/api/workday/log")
+def workday_log():
+    return {"deliveries": [d.as_dict() for d in WORKDAY.log]}
+
+
+@app.get("/api/workday/sftp")
+def workday_sftp():
+    def describe(rel: str) -> dict:
+        path = WORKDAY.outbound / rel
+        stat = path.stat()
+        modified = datetime.fromtimestamp(stat.st_mtime, tz=timezone.utc)
+        return {"path": rel, "size_bytes": stat.st_size, "modified": _hk_label(modified)}
+
+    return {
+        "folder": "/outbound",
+        "waiting": [describe(rel) for rel in WORKDAY.waiting_files()],
+        "errors": [describe(rel) for rel in WORKDAY.error_files()],
+    }
+
+
+@app.post("/api/workday/check")
+async def workday_check():
+    results = await WORKDAY.check_once()
+    return {"summary": WORKDAY.last_check_summary, "error": WORKDAY.last_error,
+            "deliveries": [r.as_dict() for r in results]}
+
+
+@app.post("/api/demo/reset")
+async def demo_reset(request: Request):
+    """Reload SmartDocs demo records, then replay the Workday test deliveries through the collector."""
+    if not LOOM_BE_URL:
+        raise HTTPException(status_code=503, detail="LOOM_BE_URL is not set")
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    reason = str((body or {}).get("reason") or "").strip()[:200] if isinstance(body, dict) else ""
+    seeded = await WORKDAY_LOOM.call("hr_seed_demo_data", {"reset": True})
+    deliveries = await replay_test_deliveries(WORKDAY)
+    outcomes: dict[str, int] = {}
+    for delivery in deliveries:
+        for f in delivery["files"]:
+            outcomes[f["outcome"]] = outcomes.get(f["outcome"], 0) + 1
+    audit("demo_reset", f"{len(deliveries)} Workday deliveries replayed. {reason}".strip())
+    return {
+        "message": f"Demo data reset. {len(deliveries)} Workday deliveries received again.",
+        "removed": seeded.get("removed"),
+        "workday_deliveries": len(deliveries),
+        "workday_outcomes": outcomes,
+        "errors": [d["error"] for d in deliveries if d.get("error")],
+    }
+
+
+async def _poll_workday_forever() -> None:
+    while True:
+        await asyncio.sleep(WORKDAY_POLL_SECONDS)
+        if LOOM_BE_URL:
+            await WORKDAY.check_once()
+
+
+@app.on_event("startup")
+async def _start_workday_polling() -> None:
+    WORKDAY.outbound.mkdir(parents=True, exist_ok=True)
+    if LOOM_BE_URL:
+        await WORKDAY.check_once()
+    asyncio.create_task(_poll_workday_forever())
 
 
 @app.get("/api/migration/inventory")

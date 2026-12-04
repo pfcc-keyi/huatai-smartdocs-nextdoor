@@ -13,15 +13,15 @@ import SamplesPage from './pages/SamplesPage';
 
 const MENU_ITEMS = [
   {
-    key: 'bringing-files-in',
-    label: 'Bringing Files In',
+    key: 'connectors',
+    label: 'Connectors',
     children: [
-      { key: 'workday', label: 'Workday Deliveries' },
-      { key: 'shared-drive', label: 'Shared Drive Move' },
-      { key: 'paper-files', label: 'Paper File Review' },
+      { key: 'workday', label: 'Workday Connector' },
+      { key: 'shared-drive', label: 'Shared Drive Reconciliation' },
+      { key: 'paper-files', label: 'Paper File OCR' },
     ],
   },
-  { key: 'search', label: 'Search Documents' },
+  { key: 'search', label: 'Search Access Check' },
   { key: 'samples', label: 'Sample Files' },
 ];
 
@@ -65,7 +65,7 @@ function Workbench() {
   }, [refreshLoom]);
 
   const pages = {
-    workday: <WorkdayPage loom={loom} refreshLoom={refreshLoom} />,
+    workday: <WorkdayPage />,
     'shared-drive': <SharedDrivePage inv={inv} recon={recon} setRecon={setRecon} loom={loom} />,
     'paper-files': <PaperFilePage book={book} docs={docs} setDocs={setDocs} confirmed={confirmed} setConfirmed={setConfirmed} loom={loom} />,
     search: <SearchPage inv={inv} />,
